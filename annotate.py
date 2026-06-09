@@ -1252,7 +1252,8 @@ def main(
     vep_cache=False,
     tabix=False,
     CADD_file=False,
-    c95=True
+    c95=True,
+    chain_file=False,
 ):
     # Path for annotation files
     Ann_path = os.path.normpath(Annotation_dir)
@@ -1271,7 +1272,10 @@ def main(
     build = validate_build(build)
     lo = False
     if build == "GRCH38":
-        lo = LiftOver("hg38", "hg19")
+        if chain_file:
+            lo = LiftOver(chain_file)
+        else:
+            lo = LiftOver("hg38", "hg19")
     GRL_check = "absent"
     # Load GenomicRiskLoci
     if loci != False and loci != None:

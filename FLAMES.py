@@ -99,6 +99,12 @@ def functional_annotation(args):
         help="path to CADD scores file if using local CADD scores, must match build of inputted credible variants",
         default=False,
     )
+    parser.add_argument(
+        "-ch",
+        "--chain_file",
+        help="path to a local LiftOver chain file (e.g. hg38ToHg19.over.chain.gz) for offline liftover when using GRCh38 input",
+        default=False,
+    )
     parser.add_argument('-c95', '--credset_95', help='Input "FALSE" to not subset to 0.95 credible set', required=False, default=True)
     args = parser.parse_args(args)
     # At least one of the arguments is required
@@ -135,6 +141,7 @@ def functional_annotation(args):
         args.tabix,
         args.CADD_file,
         args.credset_95,
+        args.chain_file,
     )
     return
 
