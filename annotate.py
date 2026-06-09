@@ -1123,88 +1123,94 @@ def full_annotation_of_credset(
     CADD_file=False,
     c95=True
 ):
-    # load credset
     locno = path_to_credset[1]
-    given_outname = path_to_credset[2]
-    path_to_credset = path_to_credset[0]
-    if given_outname == None:
-        outfile = os.path.join(
-            outdir, f"FLAMES_annotated_{os.path.basename(path_to_credset)}"
-        )
-    else:
-        outfile = given_outname
-        try:
-            outdir = os.path.dirname(outfile)
-        except:
+    try:
+        given_outname = path_to_credset[2]
+        path_to_credset = path_to_credset[0]
+        if given_outname == None:
+            outfile = os.path.join(
+                outdir, f"FLAMES_annotated_{os.path.basename(path_to_credset)}"
+            )
+        else:
+            outfile = given_outname
+            try:
+                outdir = os.path.dirname(outfile)
+            except:
+                outdir = os.getcwd()
+        if outdir == "":
             outdir = os.getcwd()
-    if outdir == "":
-        outdir = os.getcwd()
-    if os.path.exists(outfile):
-        print(f"\nAnnotation file {outfile} already exists")
-        return
-    creds = pd.read_csv(path_to_credset, delim_whitespace=True, comment="#").dropna()
-    if c95 == True:
-        creds = create_95perc_credset(creds, prob_col)
-    creds[["chr", "pos", "a1", "a2"]] = creds[SNP_col].str.split(r"[:_]", expand=True)
-    creds[["chr", "pos"]] = creds[["chr", "pos"]].astype(np.int32)
-    if build == "GRCH38":
-        creds = liftover_df(lo, creds, ["chr", "pos"], ["pos_37"])
-    if creds is None:
-        print(f"\nNo variants in locus {locno} as read from {path_to_credset}")
-        return
-    GenomicRiskLoci = check_risk_loci(GenomicRiskLoci, creds, locno, filter)
-    ref_genes = os.path.join(Ann_path, "ENSG/ENSG.v102.genes.txt")
-    if os.path.exists(genes):
-        genes = get_genes_in_locus(locno, ref_genes, genes)
+        if os.path.exists(outfile):
+            print(f"\nAnnotation file {outfile} already exists")
+            return (True, "")
+        creds = pd.read_csv(path_to_credset, delim_whitespace=True, comment="#").dropna()
+        if c95 == True:
+            creds = create_95perc_credset(creds, prob_col)
+        creds[["chr", "pos", "a1", "a2"]] = creds[SNP_col].str.split(r"[:_]", expand=True)
+        creds[["chr", "pos"]] = creds[["chr", "pos"]].astype(np.int32)
+        if build == "GRCH38":
+            creds = liftover_df(lo, creds, ["chr", "pos"], ["pos_37"])
+        if creds is None:
+            print(f"\nNo variants in locus {locno} as read from {path_to_credset}")
+            return (False, "all variants failed liftover")
+        GenomicRiskLoci = check_risk_loci(GenomicRiskLoci, creds, locno, filter)
+        ref_genes = os.path.join(Ann_path, "ENSG/ENSG.v102.genes.txt")
+        if os.path.exists(genes):
+            genes = get_genes_in_locus(locno, ref_genes, genes)
+            if len(genes) == 0:
+                print(f"\nNo genes in locus {locno}")
+                return (False, "no genes found in locus")
+        else:
+            genes = Genes_in_locus_bp_based(locno, GenomicRiskLoci, ref_genes, lo)
         if len(genes) == 0:
             print(f"\nNo genes in locus {locno}")
-            return
-    else:
-        genes = Genes_in_locus_bp_based(locno, GenomicRiskLoci, ref_genes, lo)
-    if len(genes) == 0:
-        print(f"\nNo genes in locus {locno}")
-        return
-    if trainset:
-        causal = check_TP_genes(genes, trainset)
-        if sum(list(genes["ensg"].isin(causal["ensg"]).astype(int))) == 0:
-            print(f"\nNo causal genes in locus {outfile}")
-            return
-    fname = os.path.basename(outfile)
-    genes = annotate_credset(
-        genes,
-        creds,
-        build,
-        Ann_path,
-        cmd_vep,
-        vep_cache,
-        tabix,
-        CADD_file,
-        outdir,
-        prob_col,
-        fname,
-        magma=magma_scores,
-        trainset=False,
-        filter=filter,
-    )
-    if type(genes) == str:
-        print(f"\n{outfile} was not created due to VEP server timeout. Please try again at a later time or set up command line vep")
-        return
-    genes = POPS_MAGMA_annotation(genes, magma_z, PoPS)
-    if trainset:
-        causal = check_TP_genes(genes, trainset)
-        genes["TP"] = genes["ensg"].isin(causal["ensg"]).astype(int)
-    genes = genes.replace(np.nan, 0)
-    genes = create_relative_annotation(genes)
-    genes = create_locus_metadata(genes, creds, prob_col)
-    if not os.path.exists(outdir):
-        os.makedirs(outdir)
-    genes = genes.drop_duplicates(subset=["ensg", "symbol"], keep="first")
-    genes.to_csv(
-        outfile,
-        sep="\t",
-        index=False,
-    )
-    return
+            return (False, "no genes found in locus")
+        if trainset:
+            causal = check_TP_genes(genes, trainset)
+            if sum(list(genes["ensg"].isin(causal["ensg"]).astype(int))) == 0:
+                print(f"\nNo causal genes in locus {outfile}")
+                return (False, "no causal genes in locus")
+        fname = os.path.basename(outfile)
+        genes = annotate_credset(
+            genes,
+            creds,
+            build,
+            Ann_path,
+            cmd_vep,
+            vep_cache,
+            tabix,
+            CADD_file,
+            outdir,
+            prob_col,
+            fname,
+            magma=magma_scores,
+            trainset=False,
+            filter=filter,
+        )
+        if type(genes) == str:
+            print(f"\n{outfile} was not created due to VEP server timeout. Please try again at a later time or set up command line vep")
+            return (False, "VEP API timeout")
+        if len(genes) == 0:
+            print(f"\nNo genes remaining after annotation filters for locus {locno}")
+            return (False, "no genes remaining after annotation filters")
+        genes = POPS_MAGMA_annotation(genes, magma_z, PoPS)
+        if trainset:
+            causal = check_TP_genes(genes, trainset)
+            genes["TP"] = genes["ensg"].isin(causal["ensg"]).astype(int)
+        genes = genes.replace(np.nan, 0)
+        genes = create_relative_annotation(genes)
+        genes = create_locus_metadata(genes, creds, prob_col)
+        if not os.path.exists(outdir):
+            os.makedirs(outdir)
+        genes = genes.drop_duplicates(subset=["ensg", "symbol"], keep="first")
+        genes.to_csv(
+            outfile,
+            sep="\t",
+            index=False,
+        )
+        return (True, "")
+    except Exception as e:
+        print(f"\nUnexpected error annotating locus {locno}: {e}")
+        return (False, f"unexpected error: {e}")
 
 
 # Check if the distance from TP to credset centroid is within 500kb
@@ -1291,6 +1297,7 @@ def main(
 
     # Load credset file locations and create arguments
     infiles = []
+    credsets = None
     if index_file != None:
         credsets = pd.read_csv(index_file, sep="\t")
         if not "GenomicLocus" in credsets.columns:
@@ -1359,9 +1366,20 @@ def main(
                 c95,
             )
         )
-    print('Starting_annotation:')
+    print('Starting annotation:')
+    results = []
     for infile in progress_bar(infiles):
-        full_annotation_of_credset(*infile)
+        results.append(full_annotation_of_credset(*infile))
+    if credsets is not None:
+        credsets["annotation_success"] = [r[0] for r in results]
+        credsets["annotation_failure_reason"] = [r[1] for r in results]
+        credsets.to_csv(index_file, sep="\t", index=False)
+        n_success = sum(r[0] for r in results)
+        print(f"Annotation complete: {n_success}/{len(results)} loci annotated successfully")
+        if n_success < len(results):
+            failed = credsets[~credsets["annotation_success"]][["Filename", "annotation_failure_reason"]]
+            print("Failed loci:")
+            print(failed.to_string(index=False))
     return
 
 

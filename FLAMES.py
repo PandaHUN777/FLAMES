@@ -219,9 +219,16 @@ def FLAMES(args):
     if args.indexfile != None:
         if os.path.isfile(args.indexfile):
             try:
-                inputfiles = list(pd.read_csv(args.indexfile, sep = "\t")['Annotfiles'])
-            except:
-                raise Exception("Indexfile not found or not in the right format")
+                index_df = pd.read_csv(args.indexfile, sep="\t")
+                if "annotation_success" in index_df.columns:
+                    n_total = len(index_df)
+                    index_df = index_df[index_df["annotation_success"] == True]
+                    n_skipped = n_total - len(index_df)
+                    if n_skipped > 0:
+                        print(f"Skipping {n_skipped} loci where annotation was not successful")
+                inputfiles = list(index_df['Annotfiles'])
+            except Exception as e:
+                raise Exception(f"Indexfile not found or not in the right format: {e}")
         else:
             inputfiles = args.input_files
     elif args.input_files != None:

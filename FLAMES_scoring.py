@@ -85,6 +85,14 @@ def main(model_dir, input, pops_combi, filt, outdir, name="FLAMES_scores"):
                 raise Exception("No annotated credsets starting with 'annotated_' found in directory")
     else:
         raise Exception("Inputfiles not found or not in the right format")
+    missing = [f for f in infiles if not os.path.exists(f)]
+    if missing:
+        print(f"Warning: {len(missing)} annotation file(s) not found and will be skipped:")
+        for f in missing:
+            print(f"  {f}")
+        infiles = [f for f in infiles if os.path.exists(f)]
+    if not infiles:
+        raise Exception("No valid annotation files found — all input files are missing")
     dfs = [pd.read_csv(f, sep="\t") for f in infiles]
     for i in range(len(dfs)):
         dfs[i]["filename"] = infiles[i]
