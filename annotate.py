@@ -84,6 +84,7 @@ def liftover_df(lo, df, incols, outcol):
     if len(df) == 0:
         print("\nNo variants in credible set could be lifted over\n")
         return None
+    df = df.reset_index(drop=True)
     return df
 
 
@@ -479,9 +480,9 @@ def get_VEP(creds, genes, prob_col, build):
     vars = []
     found_genes = []
     consequences = []
-    for i, query in enumerate(VEPs):
+    for (i, row), query in zip(creds.iterrows(), VEPs):
         variants = query[0]
-        PiP = creds[prob_col][i]
+        PiP = row[prob_col]
         if not "transcript_consequences" in variants.keys():
             continue
         for variant in variants["transcript_consequences"]:
