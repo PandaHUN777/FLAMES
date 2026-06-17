@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 from annotate import main as annotate
 from optimize_FLAMES import main as optimize
 from FLAMES_scoring import main as FLAMES_scoring
