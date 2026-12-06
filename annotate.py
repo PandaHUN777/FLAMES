@@ -1143,7 +1143,9 @@ def full_annotation_of_credset(
         if os.path.exists(outfile):
             print(f"\nAnnotation file {outfile} already exists")
             return (True, "")
-        creds = pd.read_csv(path_to_credset, delim_whitespace=True, comment="#").dropna()
+        creds = pd.read_csv(path_to_credset, delim_whitespace=True, comment="#")
+        # Other FINEMAP sets may be padded independently of the selected set.
+        creds = creds.dropna(subset=[SNP_col, prob_col])
         if c95 == True:
             creds = create_95perc_credset(creds, prob_col)
         creds[["chr", "pos", "a1", "a2"]] = creds[SNP_col].str.split(r"[:_]", expand=True)

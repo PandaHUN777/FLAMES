@@ -103,6 +103,12 @@ The required format is two tab separated columns.
 The first column should contain the SNPs in the credible set in the format CHR:BP:A1:A2 (e.g. 2:2345123:A:T) or in the format CHR:BP:A1_A2 (e.g. 2:2345123:A_T).
 The second column should contain the fine-mapping PIP for each SNP.
 
+For a FINEMAP file with multiple credible sets, run annotation separately for
+each set. Select matching columns with `-sc` and `-pc` (for example,
+`-sc cred1 -pc prob1` or `-sc cred2 -pc prob2`) and use a distinct output
+file or directory for each run. Padding in the other sets does not remove a
+variant from the selected set.
+
 ### 5. Run FLAMES annotate on the credible set. 
 This generates a file with all SNP-to-gene evidence from the credible set for genes in the locus, plus MAGMA-Z and PoPS scores. An example command could be:
 ```
